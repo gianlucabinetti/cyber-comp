@@ -1,4 +1,31 @@
-# eCitadel 2026 — Scripts Reference
+# eCitadel 2026 — Blue Team Defensive Toolkit
+
+A cross-platform set of defensive scripts written for **eCitadel 2026**, a blue-team cyber-defense competition. The goal in this format is to keep a set of **scored services** online for a fixed window while a red team actively attempts to compromise the machines.
+
+I wrote the bootstrap, triage, hardening, and watchdog scripts in this repository to give my team a consistent starting point across the different operating systems in our environment. During the round I personally defended the **Fedora 43** host — see the [Fedora runbook](./Runbooks/Runbook_Fedora.md) for the execution guide I followed on that machine.
+
+---
+
+## What this demonstrates
+
+- **Cross-platform hardening** — Debian 13, Fedora 43 (+ SELinux), pfSense/FreeBSD, and Windows Server 2022 (registry, WDigest, LLMNR/NBT-NS, NTLMv2, audit policy)
+- **Baseline-and-diff triage** — capturing a clean pre-change snapshot and comparing against it after suspected intrusion, rather than guessing what changed
+- **Continuous monitoring** — background watchdogs with tunable intervals and a consolidated alert log
+- **Scoring-aware change management** — every change is dry-run-previewed or reversible, with an explicit list of "looks like good hardening but costs points" actions to avoid
+
+---
+
+## Why the workflow is ordered this way
+
+The competition-day sequence is **bootstrap → triage → harden → watchdog**, and the order is deliberate:
+
+- **Triage runs before hardening** so the baseline captures the machine's clean state. A baseline taken after changes is useless for spotting what the red team altered.
+- **Hardening is always dry-run first.** In a scored environment, an over-aggressive change (closing a scored port, restricting SSH ciphers the scoring engine can't negotiate) costs points immediately — so previewing before applying is the default, not an afterthought.
+- **Watchdogs run for the full window** so intrusion signals surface continuously instead of only when someone happens to look.
+
+The [scoring-safety rules](#scoring-safety-rules--do-not-do-these) below exist because the fastest way to lose points in this format isn't the red team — it's breaking your own scored service while hardening.
+
+---
 
 ## Folder structure
 
@@ -196,3 +223,15 @@ sudo sshd -t && sudo systemctl reload ssh
 ~/.rrintel/harden-<os>-<host>-<ts>.log — hardening run log
 ~/.rrintel/triage/<ts>/                — triage snapshots
 ```
+
+---
+
+## Runbooks
+
+- [Fedora 43 — the machine I defended](./Runbooks/Runbook_Fedora.md)
+
+---
+
+## Scope and disclaimer
+
+This repository documents **defensive** operations within an authorized, sanctioned competition environment. Scored-service details (host IPs, scored ports) are intentionally omitted, since those are issued at round start. The scripts are shared as a reference for the methodology — bootstrap, baseline, harden, monitor — not as a turnkey tool for any specific environment.
